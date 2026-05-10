@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Blockchain</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body class="bg-slate-100 text-slate-900">
+<div class="container mx-auto px-4 py-8">
+    <h1 class="text-3xl font-semibold mb-6">Mini Blockchain</h1>
+
+    <div th:if="${mensaje}" class="mb-4 rounded bg-amber-100 px-4 py-3 text-amber-900">
+        <span th:text="${mensaje}"></span>
+    </div>
+
+    <!-- Modal Reporte Integridad -->
+    <div th:if="${reporte != null}" id="reportModal" class="fixed inset-0 z-50 flex items-center justify-center bg-transparent backdrop-blur-sm bg-black/50 overflow-y-auto w-full h-full">
+        <div class="relative p-6 w-full max-w-2xl bg-white rounded-lg shadow-xl">
+            <!-- Modal header -->
+            <div class="flex justify-between items-center pb-4 mb-4 rounded-t border-b sm:mb-5">
+                <h3 class="text-lg font-semibold" th:classappend="${reporte.valid ? 'text-emerald-600' : 'text-red-600'}"
+                    th:text="${reporte.valid ? '✅ Integridad de Blockchain Verificada' : '❌ Cadena de Bloques Corrupta'}">
+                </h3>
+                <button type="button" class="text-slate-400 bg-transparent hover:bg-slate-200 hover:text-slate-900 rounded-lg text-sm p-1.5 ml-auto inline-flex items-center" onclick="document.getElementById('reportModal').style.display='none'">
+                    <svg aria-hidden="true" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                    <span class="sr-only">Cerrar modal</span>
+                </button>
+            </div>
+            <!-- Modal body -->
+            <div class="mb-4">
+                <p class="mb-2 font-medium text-slate-800" th:text="${reporte.razon}"></p>
+                <div class="p-4 bg-slate-50 rounded-lg border border-slate-200 space-y-3">
+                    <div class="flex flex-col">
+                        <span class="text-sm font-semibold text-slate-500">Bloques intactos (Conectados desde origen):</span>
+                        <span class="font-mono text-emerald-600 font-bold text-lg" th:text="${reporte.bloquesIntactos}"></span>
+                    </div>
+                    <div th:if="${!reporte.valid}" class="pt-2 border-t border-slate-200">
+                        <div class="flex flex-col my-2">
+                            <span class="text-sm font-semibold text-slate-500">ID del Bloque de Ruptura / Corrupción:</span>
+                            <span class="font-bold text-red-600 text-lg" th:text="${reporte.idFallo}"></span>
+                        </div>
+                        <div class="flex flex-col mb-2">
+                            <span class="text-sm font-semibold text-slate-500">Hash Esperado (Correcto):</span>
+                            <span class="font-mono text-xs text-slate-700 bg-slate-200 p-2 rounded break-all mt-1" th:text="${reporte.hashEsperado}"></span>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-sm font-semibold text-slate-500">Hash Encontrado (En la red):</span>
+                            <span class="font-mono text-xs text-red-600 bg-red-100 border border-red-200 p-2 rounded break-all mt-1" th:text="${reporte.hashEncontrado}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Modal footer -->
+            <div class="flex items-center p-4 border-t border-slate-200 rounded-b">
+                <button type="button" class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center" onclick="document.getElementById('reportModal').style.display='none'">Concluir y Ver Registros</button>
+            </div>
+        </div>
+    </div>
+
+    <form class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center" method="post" action="/agregar">
+        <input class="w-full rounded border border-slate-300 px-3 py-2" type="text" name="datos"
+               placeholder="Datos del bloque" required>
+        <button class="rounded bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700" type="submit">
+            Agregar
+        </button>
+    </form>
+
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row">
+        <a class="rounded bg-emerald-600 px-4 py-2 text-center font-semibold text-white hover:bg-emerald-700" href="/verificar">
+            Verificar cadena
+        </a>
+        <a class="rounded bg-amber-600 px-4 py-2 text-center font-semibold text-white hover:bg-amber-700" href="/simular-alteracion">
+            Simular alteracion
+        </a>
+        <a class="rounded bg-red-800 px-4 py-2 text-center font-semibold text-white hover:bg-red-700" href="/limpiar">
+            Limpiar BD
+        </a>
+    </div>
+
+    <div class="table-responsive overflow-x-auto rounded bg-white shadow">
+        <table class="min-w-full text-left text-sm">
+            <thead class="bg-slate-200 text-slate-700">
+            <tr>
+                <th class="px-4 py-3">ID</th>
+                <th class="px-4 py-3">Timestamp</th>
+                <th class="px-4 py-3">Datos</th>
+                <th class="px-4 py-3">Hash anterior</th>
+                <th class="px-4 py-3">Hash actual</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="registro : ${registros}" class="border-t border-slate-200"
+                th:classappend="${reporte != null and !reporte.valid and registro.id >= reporte.idFallo ? 'bg-red-50' : ''}">
+                <td class="px-4 py-3" th:text="${registro.id}"></td>
+                <td class="px-4 py-3" th:text="${registro.timestamp}"></td>
+                <td class="px-4 py-3" th:text="${registro.datos}"></td>
+                <td class="px-4 py-3 break-all" th:text="${registro.prevHash}"></td>
+                <td class="px-4 py-3 break-all" th:text="${registro.hashActual}"></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(registros)}">
+                <td class="px-4 py-4 text-center text-slate-500" colspan="5">Sin registros</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>
+
